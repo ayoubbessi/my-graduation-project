@@ -33,12 +33,22 @@
                         </div>
 
                         @if(Auth::id() !== $trip->user_id && $trip->status === 'available')
-                            <form action="{{ route('trips.book', $trip) }}" method="POST" class="mt-8">
-                                @csrf
-                                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg">
-                                    طلب حجز مقعد
-                                </button>
-                            </form>
+                            @php
+                                $hasBooked = $trip->bookings->where('user_id', auth()->id())->whereIn('status', ['pending', 'confirmed'])->isNotEmpty();
+                            @endphp
+                            
+                            @if($hasBooked)
+                                <div class="mt-8 text-center bg-gray-200 text-gray-700 font-bold py-3 rounded-lg cursor-not-allowed">
+                                    لقد قمت بحجز هذه الرحلة مسبقاً
+                                </div>
+                            @else
+                                <form action="{{ route('trips.book', $trip) }}" method="POST" class="mt-8">
+                                    @csrf
+                                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition">
+                                        طلب حجز مقعد
+                                    </button>
+                                </form>
+                            @endif
                         @endif
                     </div>
 

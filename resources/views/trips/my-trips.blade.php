@@ -24,9 +24,19 @@
 
                     @forelse($drivingTrips as $trip)
                         <div class="border rounded-lg p-4 mb-6 bg-gray-50 shadow-sm">
-                            <div class="flex justify-between items-center font-bold mb-4 bg-blue-50 p-3 rounded border border-blue-100">
-                                <span class="text-blue-800 text-lg">{{ $trip->origin }} ➔ {{ $trip->destination }}</span>
-                                <span class="text-sm text-gray-600">📅 {{ $trip->departure_time->format('Y-m-d H:i') }}</span>
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center font-bold mb-4 bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                <span class="text-blue-800 text-lg mb-2 md:mb-0">{{ $trip->origin }} ➔ {{ $trip->destination }}</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sm text-gray-600 bg-white px-3 py-1 rounded shadow-sm border">📅 {{ $trip->departure_time->format('Y-m-d H:i') }}</span>
+                                    
+                                    <a href="{{ route('trips.edit', $trip) }}" class="text-sm bg-yellow-400 hover:bg-yellow-500 text-yellow-900 px-4 py-1.5 rounded shadow-sm font-bold transition">تعديل</a>
+                                    
+                                    <form action="{{ route('trips.destroy', $trip) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذه الرحلة نهائياً؟ سيتم إلغاء جميع الحجوزات المرتبطة بشكل دائم.');" class="inline m-0 p-0">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded shadow-sm font-bold transition">حذف</button>
+                                    </form>
+                                </div>
                             </div>
 
                             <div class="mb-4 flex justify-between text-sm text-gray-600 px-2">
@@ -54,9 +64,13 @@
                                                     @csrf
                                                     <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">تأكيد</button>
                                                 </form>
+                                            @endif
+                                            @if($booking->status === 'pending' || $booking->status === 'confirmed')
                                                 <form action="{{ route('bookings.cancel', $booking) }}" method="POST">
                                                     @csrf
-                                                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">رفض</button>
+                                                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">
+                                                        {{ $booking->status === 'pending' ? 'رفض' : 'إلغاء' }}
+                                                    </button>
                                                 </form>
                                             @endif
                                         </div>
@@ -89,6 +103,7 @@
                                     <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">السائق</th>
                                     <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">الوقت</th>
                                     <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">الحالة</th>
+                                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">إجراءات</th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
@@ -104,10 +119,20 @@
                                                 {{ $booking->status === 'confirmed' ? 'مؤكد' : ($booking->status === 'cancelled' ? 'ملغي' : 'قيد الانتظار') }}
                                             </span>
                                         </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            @if($booking->status === 'pending' || $booking->status === 'confirmed')
+                                                <form action="{{ route('bookings.cancel', $booking) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من إلغاء الحجز؟');">
+                                                    @csrf
+                                                    <button type="submit" class="text-red-600 hover:text-red-900 font-bold bg-red-100 px-3 py-1 rounded">إلغاء الحجز</button>
+                                                </form>
+                                            @else
+                                                <span class="text-gray-400">-</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="px-6 py-10 text-center text-gray-500 italic">
+                                        <td colspan="5" class="px-6 py-10 text-center text-gray-500 italic">
                                             لم تقم بحجز أي رحلة بعد.
 
                                             <a href="{{ route('trips.index') }}" class="text-blue-600 font-bold underline mt-2 inline-block">ابحث عن رحلة الآن</a>

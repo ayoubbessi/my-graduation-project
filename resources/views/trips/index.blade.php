@@ -40,13 +40,26 @@
                                 <span class="text-lg font-bold text-green-600">{{ $trip->price ? $trip->price . 'د.ج' : 'مجاناً' }}</span>
                                 <span class="text-sm text-gray-500">المقاعد: {{ $trip->available_seats }}</span>
                             </div>
-                            <a href="{{ route('trips.show', $trip) }}" class="block text-center mt-4 bg-gray-100 hover:bg-gray-200 py-2 rounded">التفاصيل</a>
-                            <form action="/trips/{{ $trip->id }}/book" method="POST" class="mt-2">
-                            @csrf
-                            <button type="submit" class="block w-full text-center bg-blue-500 hover:bg-blue-600 text-white py-2 rounded">
-                             حجز الرحلة
-                            </button>
-                             </form>
+                            <a href="{{ route('trips.show', $trip) }}" class="block text-center mt-4 bg-gray-100 hover:bg-gray-200 py-2 rounded font-bold transition">التفاصيل</a>
+                            
+                            @if(Auth::id() !== $trip->user_id)
+                                @if($trip->bookings->isNotEmpty())
+                                    <div class="block w-full text-center bg-gray-300 text-gray-700 py-2 rounded mt-2 font-bold cursor-not-allowed">
+                                        محجوزة مسبقاً
+                                    </div>
+                                @else
+                                    <form action="{{ route('trips.book', $trip) }}" method="POST" class="mt-2">
+                                        @csrf
+                                        <button type="submit" class="block w-full text-center bg-blue-500 hover:bg-blue-600 text-white py-2 rounded font-bold transition">
+                                            طلب حجز
+                                        </button>
+                                    </form>
+                                @endif
+                            @else
+                                <div class="block w-full text-center bg-blue-100 text-blue-800 py-2 rounded mt-2 font-bold">
+                                    رحلتك الخاصة
+                                </div>
+                            @endif
 
                         </div>
                     @empty

@@ -1,0 +1,59 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            {{ __('تعديل تفاصيل الرحلة') }}
+        </h2>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+                <!-- رسائل الخطأ -->
+                @if ($errors->any())
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                <form action="{{ route('trips.update', $trip) }}" method="POST" class="space-y-6">
+                    @csrf
+                    @method('PUT')
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="origin" class="block text-sm font-medium text-gray-700">نقطة الانطلاق</label>
+                            <input type="text" name="origin" id="origin" value="{{ old('origin', $trip->origin) }}" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        </div>
+                        <div>
+                            <label for="destination" class="block text-sm font-medium text-gray-700">نقطة الوصول</label>
+                            <input type="text" name="destination" id="destination" value="{{ old('destination', $trip->destination) }}" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        </div>
+                        <div>
+                            <label for="departure_time" class="block text-sm font-medium text-gray-700">وقت الانطلاق</label>
+                            <input type="datetime-local" name="departure_time" id="departure_time" value="{{ old('departure_time', $trip->departure_time->format('Y-m-d\TH:i')) }}" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        </div>
+                        <div>
+                            <label for="available_seats" class="block text-sm font-medium text-gray-700">عدد المقاعد المتاحة</label>
+                            <input type="number" name="available_seats" id="available_seats" min="1" value="{{ old('available_seats', $trip->available_seats) }}" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        </div>
+                        <div>
+                            <label for="price" class="block text-sm font-medium text-gray-700">السعر (اختياري)</label>
+                            <input type="number" step="0.01" name="price" id="price" value="{{ old('price', $trip->price) }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700">وصف إضافي</label>
+                        <textarea name="description" id="description" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">{{ old('description', $trip->description) }}</textarea>
+                    </div>
+                    <div class="flex justify-between items-center mt-6">
+                        <a href="{{ route('trips.my') }}" class="text-gray-600 hover:underline font-bold">رجوع</a>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded">حفظ التعديلات</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
