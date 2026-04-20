@@ -1,0 +1,125 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            {{ Auth::user()->role === 'driver' ? __('لوحة تحكم السائق - رحلاتي') : __('لوحة تحكم المسافر - حجوزاتي') }}
+        </h2>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+
+            <!-- رسائل النجاح والخطأ -->
+            @if(session('success'))
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            <!-- ========================================== -->
+            <!-- قسم السائق: يظهر فقط إذا كان المستخدم سائق -->
+            <!-- ========================================== -->
+            @if(Auth::user()->role === 'driver')
+                <div class="bg-white p-6 shadow sm:rounded-lg border-t-4 border-blue-500">
+                    <h3 class="text-lg font-bold mb-6 text-blue-600 border-b pb-2">الرحلات التي أقودها وطلبات الركاب</h3>
+
+                    @forelse($drivingTrips as $trip)
+                        <div class="border rounded-lg p-4 mb-6 bg-gray-50 shadow-sm">
+                            <div class="flex justify-between items-center font-bold mb-4 bg-blue-50 p-3 rounded border border-blue-100">
+                                <span class="text-blue-800 text-lg">{{ $trip->origin }} ➔ {{ $trip->destination }}</span>
+                                <span class="text-sm text-gray-600">📅 {{ $trip->departure_time->format('Y-m-d H:i') }}</span>
+                            </div>
+
+                            <div class="mb-4 flex justify-between text-sm text-gray-600 px-2">
+                                <span>💺 المقاعد المتبقية: <span class="font-bold text-blue-600">{{ $trip->available_seats }}</span></span>
+                                <span>👥 إجمالي الطلبات: <span class="font-bold text-blue-600">{{ $trip->bookings->count() }}</span></span>
+                            </div>
+
+                            <h4 class="text-sm font-bold mt-4 mb-3 px-2 text-gray-700 border-r-4 border-blue-300 pr-2">طلبات الركاب لهذه الرحلة:</h4>
+                            <div class="space-y-3">
+                                @forelse($trip->bookings as $booking)
+                                    <div class="flex justify-between items-center bg-white p-4 rounded-lg border shadow-sm hover:border-blue-200 transition">
+                                        <div class="flex flex-col">
+                                            <span class="font-bold text-gray-800">{{ $booking->user->name }}</span>
+                                            <span class="text-xs mt-1">
+                                                الحالة:
+                                                @if($booking->status === 'pending') <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full font-bold">قيد الانتظار</span>
+                                                @elseif($booking->status === 'confirmed') <span class="bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold">مؤكد</span>
+                                                @else <span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">ملغي</span> @endif
+                                            </span>
+                                        </div>
+
+                                        <div class="flex gap-3">
+                                            @if($booking->status === 'pending')
+                                                <form action="{{ route('bookings.confirm', $booking) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">تأكيد</button>
+                                                </form>
+                                                <form action="{{ route('bookings.cancel', $booking) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">رفض</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-sm text-gray-400 px-2 italic">لا توجد طلبات حجز لهذه الرحلة بعد.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center py-10">
+                            <p class="text-gray-500 mb-4">لم تقم بإضافة أي رحلات بعد.</p>
+                            <a href="{{ route('trips.create') }}" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold">أضف رحلتك الأولى الآن</a>
+                        </div>
+                    @endforelse
+                </div>
+            @endif
+
+            <!-- ============================================ -->
+            <!-- قسم المسافر: يظهر فقط إذا كان المستخدم مسافر -->
+            <!-- ============================================ -->
+            @if(Auth::user()->role === 'passenger')
+                <div class="bg-white p-6 shadow sm:rounded-lg border-t-4 border-green-500">
+                    <h3 class="text-lg font-bold mb-6 text-green-600 border-b pb-2">حجوزاتي كمسافر</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">الرحلة</th>
+                                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">السائق</th>
+                                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">الوقت</th>
+                                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                @forelse($bookedTrips as $booking)
+                                    <tr class="hover:bg-gray-50 transition">
+                                        <td class="px-6 py-4 whitespace-nowrap font-bold text-blue-600">{{ $booking->trip->origin }} ➔ {{ $booking->trip->destination }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium">{{ $booking->trip->driver->name }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $booking->trip->departure_time->format('Y-m-d H:i') }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-3 py-1 text-xs font-bold rounded-full
+                                                {{ $booking->status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                                                   ($booking->status === 'cancelled' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                                {{ $booking->status === 'confirmed' ? 'مؤكد' : ($booking->status === 'cancelled' ? 'ملغي' : 'قيد الانتظار') }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-6 py-10 text-center text-gray-500 italic">
+                                            لم تقم بحجز أي رحلة بعد.
+
+                                            <a href="{{ route('trips.index') }}" class="text-blue-600 font-bold underline mt-2 inline-block">ابحث عن رحلة الآن</a>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
+        </div>
+    </div>
+</x-app-layout>
