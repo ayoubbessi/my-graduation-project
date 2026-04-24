@@ -10,14 +10,27 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                 <form action="{{ route('trips.store') }}" method="POST" class="space-y-6">
                     @csrf
+                    @php
+                        $cities = ['أدرار', 'الشلف', 'الأغواط', 'أم البواقي', 'باتنة', 'بجاية', 'بسكرة', 'بشار', 'البليدة', 'البويرة', 'تمنراست', 'تبسة', 'تلمسان', 'تيارت', 'تيزي وزو', 'الجزائر', 'الجلفة', 'جيجل', 'سطيف', 'سعيدة', 'سكيكدة', 'سيدي بلعباس', 'عنابة', 'قالمة', 'قسنطينة', 'المدية', 'مستغانم', 'المسيلة', 'معسكر', 'ورقلة', 'وهران', 'البيض', 'إليزي', 'برج بوعريريج', 'بومرداس', 'الطارف', 'تندوف', 'تسمسيلت', 'الوادي', 'خنشلة', 'سوق أهراس', 'تيبازة', 'ميلة', 'عين الدفلى', 'النعامة', 'عين تموشنت', 'غرداية', 'غليزان'];
+                    @endphp
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label for="origin" class="block text-sm font-medium text-gray-700">نقطة الانطلاق</label>
-                            <input type="text" name="origin" id="origin" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                            <select name="origin" id="origin" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                                <option value="">اختر مدينة الانطلاق</option>
+                                @foreach($cities as $city)
+                                    <option value="{{ $city }}" {{ old('origin') == $city ? 'selected' : '' }}>{{ $city }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div>
                             <label for="destination" class="block text-sm font-medium text-gray-700">نقطة الوصول</label>
-                            <input type="text" name="destination" id="destination" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                            <select name="destination" id="destination" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                                <option value="">اختر مدينة الوصول</option>
+                                @foreach($cities as $city)
+                                    <option value="{{ $city }}" {{ old('destination') == $city ? 'selected' : '' }}>{{ $city }}</option>
+                                @endforeach
+                            </select>
                         </div>
                         <div>
                             <label for="departure_time" class="block text-sm font-medium text-gray-700">وقت الانطلاق</label>

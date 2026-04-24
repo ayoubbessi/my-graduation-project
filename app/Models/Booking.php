@@ -16,6 +16,10 @@ class Booking extends Model
         'status',
     ];
 
+    protected $casts = [
+        'status' => \App\Enums\BookingStatus::class,
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class);

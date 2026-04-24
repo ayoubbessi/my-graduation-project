@@ -29,6 +29,13 @@
                                 <div class="flex items-center gap-3">
                                     <span class="text-sm text-gray-600 bg-white px-3 py-1 rounded shadow-sm border">📅 {{ $trip->departure_time->format('Y-m-d H:i') }}</span>
                                     
+                                    @if($trip->status->value === 'available' || $trip->status->value === 'full')
+                                        <form action="{{ route('trips.complete', $trip) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من إنهاء هذه الرحلة؟ (بمجرد إنهائها، سيتمكن الركاب من تقييمك).');" class="inline m-0 p-0">
+                                            @csrf
+                                            <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded shadow-sm font-bold transition">إنهاء الرحلة ✔️</button>
+                                        </form>
+                                    @endif
+
                                     <a href="{{ route('trips.edit', $trip) }}" class="text-sm bg-yellow-400 hover:bg-yellow-500 text-yellow-900 px-4 py-1.5 rounded shadow-sm font-bold transition">تعديل</a>
                                     
                                     <form action="{{ route('trips.destroy', $trip) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذه الرحلة نهائياً؟ سيتم إلغاء جميع الحجوزات المرتبطة بشكل دائم.');" class="inline m-0 p-0">
@@ -52,24 +59,24 @@
                                             <span class="font-bold text-gray-800">{{ $booking->user->name }}</span>
                                             <span class="text-xs mt-1">
                                                 الحالة:
-                                                @if($booking->status === 'pending') <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full font-bold">قيد الانتظار</span>
-                                                @elseif($booking->status === 'confirmed') <span class="bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold">مؤكد</span>
+                                                @if($booking->status->value === 'pending') <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full font-bold">قيد الانتظار</span>
+                                                @elseif($booking->status->value === 'confirmed') <span class="bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold">مؤكد</span>
                                                 @else <span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">ملغي</span> @endif
                                             </span>
                                         </div>
 
                                         <div class="flex gap-3">
-                                            @if($booking->status === 'pending')
+                                            @if($booking->status->value === 'pending')
                                                 <form action="{{ route('bookings.confirm', $booking) }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">تأكيد</button>
                                                 </form>
                                             @endif
-                                            @if($booking->status === 'pending' || $booking->status === 'confirmed')
+                                            @if($booking->status->value === 'pending' || $booking->status->value === 'confirmed')
                                                 <form action="{{ route('bookings.cancel', $booking) }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg text-sm font-bold shadow-sm transition">
-                                                        {{ $booking->status === 'pending' ? 'رفض' : 'إلغاء' }}
+                                                        {{ $booking->status->value === 'pending' ? 'رفض' : 'إلغاء' }}
                                                     </button>
                                                 </form>
                                             @endif
@@ -114,17 +121,52 @@
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $booking->trip->departure_time->format('Y-m-d H:i') }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <span class="px-3 py-1 text-xs font-bold rounded-full
-                                                {{ $booking->status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                                                   ($booking->status === 'cancelled' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
-                                                {{ $booking->status === 'confirmed' ? 'مؤكد' : ($booking->status === 'cancelled' ? 'ملغي' : 'قيد الانتظار') }}
+                                                {{ $booking->status->value === 'confirmed' ? 'bg-green-100 text-green-800' :
+                                                   ($booking->status->value === 'cancelled' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                                {{ $booking->status->value === 'confirmed' ? 'مؤكد' : ($booking->status->value === 'cancelled' ? 'ملغي' : 'قيد الانتظار') }}
                                             </span>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                            @if($booking->status === 'pending' || $booking->status === 'confirmed')
+                                            @if($booking->status->value === 'pending' || $booking->status->value === 'confirmed')
                                                 <form action="{{ route('bookings.cancel', $booking) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من إلغاء الحجز؟');">
                                                     @csrf
                                                     <button type="submit" class="text-red-600 hover:text-red-900 font-bold bg-red-100 px-3 py-1 rounded">إلغاء الحجز</button>
                                                 </form>
+                                            @elseif($booking->trip->status->value === 'completed' && $booking->status->value === 'confirmed')
+                                                @if(!\App\Models\Review::where('passenger_id', Auth::id())->where('trip_id', $booking->trip_id)->exists())
+                                                    <div x-data="{ openReview: false }">
+                                                        <button @click="openReview = true" class="text-yellow-600 hover:text-yellow-900 font-bold bg-yellow-100 px-3 py-1 rounded">قَيِّم السائق ⭐️</button>
+                                                        
+                                                        <div x-show="openReview" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" style="display: none;">
+                                                            <div @click.away="openReview = false" class="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4 whitespace-normal">
+                                                                <h3 class="text-lg font-bold mb-4">تقييم رحلتك مع {{ $booking->trip->driver->name }}</h3>
+                                                                <form action="{{ route('trips.review', $booking->trip) }}" method="POST">
+                                                                    @csrf
+                                                                    <div class="mb-4 text-right">
+                                                                        <label class="block text-sm font-bold text-gray-700 mb-2">التقييم (من 1 إلى 5):</label>
+                                                                        <select name="rating" class="w-full border-gray-300 rounded-md">
+                                                                            <option value="5">⭐️⭐️⭐️⭐️⭐️ (ممتاز)</option>
+                                                                            <option value="4">⭐️⭐️⭐️⭐️ (جيد جداً)</option>
+                                                                            <option value="3">⭐️⭐️⭐️ (جيد)</option>
+                                                                            <option value="2">⭐️⭐️ (مقبول)</option>
+                                                                            <option value="1">⭐️ (سيء)</option>
+                                                                        </select>
+                                                                    </div>
+                                                                    <div class="mb-4 text-right">
+                                                                        <label class="block text-sm font-bold text-gray-700 mb-2">تعليق (اختياري):</label>
+                                                                        <textarea name="comment" rows="3" class="w-full border-gray-300 rounded-md placeholder-gray-400 text-right" placeholder="كيف كانت رحلتك؟ وقيادة السائق؟"></textarea>
+                                                                    </div>
+                                                                    <div class="flex justify-end gap-2">
+                                                                        <button type="button" @click="openReview = false" class="px-4 py-2 bg-gray-200 text-gray-800 rounded font-bold transition">إلغاء</button>
+                                                                        <button type="submit" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded font-bold transition">حفظ التقييم</button>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @else
+                                                    <span class="text-green-600 font-bold bg-green-100 px-3 py-1 rounded">تم التقييم ✔️</span>
+                                                @endif
                                             @else
                                                 <span class="text-gray-400">-</span>
                                             @endif

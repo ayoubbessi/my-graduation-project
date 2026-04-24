@@ -6,6 +6,11 @@ use App\Models\Trip;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Http\Requests\StoreTripRequest;
+use App\Http\Requests\UpdateTripRequest;
+use App\Notifications\BookingRequested;
+use App\Notifications\BookingStatusUpdated;
 
 class TripController extends Controller
 {
@@ -35,17 +40,9 @@ class TripController extends Controller
         return view('trips.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreTripRequest $request)
     {
-        $validated = $request->validate([
-            'origin' => 'required|string|max:255',
-            'destination' => 'required|string|max:255',
-            'departure_time' => 'required|date|after:now',
-            'available_seats' => 'required|integer|min:1',
-            'price' => 'nullable|numeric|min:0',
-            'description' => 'nullable|string',
-        ]);
-
+        $validated = $request->validated();
         $validated['user_id'] = Auth::id();
 
         Trip::create($validated);
@@ -61,22 +58,11 @@ class TripController extends Controller
         return view('trips.edit', compact('trip'));
     }
 
-    public function update(Request $request, Trip $trip)
+    public function update(UpdateTripRequest $request, Trip $trip)
     {
-        if ($trip->user_id !== auth()->id()) {
-            return redirect()->route('trips.my')->with('error', 'غير مصرح لك بتعديل هذه الرحلة!');
-        }
+        // تم نقل التحقق من الصلاحيات و الـ validation إلى UpdateTripRequest
 
-        $validated = $request->validate([
-            'origin' => 'required|string|max:255',
-            'destination' => 'required|string|max:255',
-            'departure_time' => 'required|date|after:now',
-            'available_seats' => 'required|integer|min:1',
-            'price' => 'nullable|numeric|min:0',
-            'description' => 'nullable|string',
-        ]);
-
-        $trip->update($validated);
+        $trip->update($request->validated());
 
         return redirect()->route('trips.my')->with('success', 'تم تعديل تفاصيل الرحلة بنجاح!');
     }
@@ -106,8 +92,12 @@ class TripController extends Controller
             return back()->with('error', 'لا يمكنك حجز رحلتك الخاصة!');
         }
 
-        if ($trip->available_seats <= 0) {
-            return back()->with('error', 'عذراً، لا توجد مقاعد شاغرة!');
+        $request->validate([
+            'seats_booked' => 'required|integer|min:1|max:' . $trip->available_seats,
+        ]);
+
+        if ($trip->available_seats < $request->seats_booked) {
+            return back()->with('error', 'عذراً، المقاعد المتاحة لا تكفي!');
         }
 
         // التحقق من أن المستخدم لم يقم بحجز هذه الرحلة مسبقاً
@@ -120,15 +110,19 @@ class TripController extends Controller
             return back()->with('error', 'لقد قمت بطلب حجز لهذه الرحلة مسبقاً!');
         }
 
-        Booking::create([
-            'user_id' => Auth::id(),
-            'trip_id' => $trip->id,
-            'seats_booked' => 1,
-            'status' => 'pending',
-        ]);
+        DB::transaction(function () use ($trip, $request) {
+            $booking = Booking::create([
+                'user_id' => Auth::id(),
+                'trip_id' => $trip->id,
+                'seats_booked' => $request->seats_booked,
+                'status' => 'pending',
+            ]);
+
+            // إرسال إشعار للسائق
+            $trip->driver->notify(new BookingRequested($booking));
+        });
 
         return back()->with('success', 'تم طلب الحجز بنجاح! بانتظار تأكيد السائق.');
-
     }
     public function myTrips()
 {
@@ -155,55 +149,73 @@ class TripController extends Controller
         'bookedTrips' => $bookedTrips
     ]);
 }
-public function confirmBooking(Booking $booking)
-{
-    // التأكد أن الشخص الذي يضغط هو صاحب الرحلة (السائق)
-    if ($booking->trip->user_id !== auth()->id()) {
-        return back()->with('error', 'غير مصرح لك بهذا الإجراء.');
-    }
-
-    // تجنب تأكيد حجز تم تأكيده مسبقاً
-    if ($booking->status !== 'pending') {
-         return back()->with('error', 'تمت معالجة هذا الحجز مسبقاً.');
-    }
-
-    // التحقق من أن عدد المقاعد المتاحة يكفي
-    if ($booking->trip->available_seats < $booking->seats_booked) {
-        return back()->with('error', 'لا توجد مقاعد كافية لتأكيد هذا الحجز.');
-    }
-
-    // خصم المقاعد فقط عند التأكيد
-    $booking->trip->decrement('available_seats', $booking->seats_booked);
-
-    // إذا نفدت المقاعد نغلق الرحلة تلقائياً
-    if ($booking->trip->available_seats == 0) {
-        $booking->trip->update(['status' => 'full']);
-    }
-
-    $booking->update(['status' => 'confirmed']);
-    return back()->with('success', 'تم تأكيد الحجز بنجاح!');
-}
-
-public function cancelBooking(Booking $booking)
-{
-    // السماح لكل من (الراكب صاحب الحجز) أو (السائق صاحب الرحلة) بإلغاء الحجز
-    if (auth()->id() !== $booking->user_id && auth()->id() !== $booking->trip->user_id) {
-        return back()->with('error', 'غير مصرح لك بهذا الإجراء.');
-    }
-
-    // إذا كان الحجز مؤكداً مسبقاً وألغاه السائق أو الراكب، نعيد المقعد للرحلة
-    if ($booking->status === 'confirmed') {
-        $booking->trip->increment('available_seats', $booking->seats_booked);
-
-        // نعيد حالة الرحلة لمتاحة إذا كانت مغلقة
-        if ($booking->trip->status === 'full') {
-            $booking->trip->update(['status' => 'available']);
+    public function confirmBooking(Booking $booking)
+    {
+        if ($booking->trip->user_id !== auth()->id()) {
+            return back()->with('error', 'غير مصرح لك بهذا الإجراء.');
         }
+
+        if ($booking->status->value !== 'pending') {
+             return back()->with('error', 'تمت معالجة هذا الحجز مسبقاً.');
+        }
+
+        if ($booking->trip->available_seats < $booking->seats_booked) {
+            return back()->with('error', 'لا توجد مقاعد كافية لتأكيد هذا الحجز.');
+        }
+
+        DB::transaction(function () use ($booking) {
+            $booking->trip->decrement('available_seats', $booking->seats_booked);
+
+            if ($booking->trip->available_seats == 0) {
+                $booking->trip->update(['status' => 'full']);
+            }
+
+            $booking->update(['status' => 'confirmed']);
+
+            // إرسال إشعار للراكب
+            $booking->user->notify(new BookingStatusUpdated($booking, 'تأكيد'));
+        });
+
+        return back()->with('success', 'تم تأكيد الحجز بنجاح!');
     }
 
-    $booking->update(['status' => 'cancelled']);
+    public function cancelBooking(Booking $booking)
+    {
+        if (auth()->id() !== $booking->user_id && auth()->id() !== $booking->trip->user_id) {
+            return back()->with('error', 'غير مصرح لك بهذا الإجراء.');
+        }
 
-    return back()->with('success', 'تم رفض/إلغاء الحجز.');
-}
+        DB::transaction(function () use ($booking) {
+            if ($booking->status->value === 'confirmed') {
+                $booking->trip->increment('available_seats', $booking->seats_booked);
 
+                if ($booking->trip->status->value === 'full') {
+                    $booking->trip->update(['status' => 'available']);
+                }
+            }
+
+            $booking->update(['status' => 'cancelled']);
+
+            if (auth()->id() === $booking->trip->user_id) {
+                $booking->user->notify(new BookingStatusUpdated($booking, 'رفض/إلغاء'));
+            }
+        });
+
+        return back()->with('success', 'تم رفض/إلغاء الحجز.');
+    }
+
+    public function complete(Trip $trip)
+    {
+        if ($trip->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        if ($trip->status->value !== \App\Enums\TripStatus::AVAILABLE->value && $trip->status->value !== \App\Enums\TripStatus::FULL->value) {
+            return back()->with('error', 'لا يمكن إنهاء هذه الرحلة في حالتها الحالية.');
+        }
+
+        $trip->update(['status' => \App\Enums\TripStatus::COMPLETED->value]);
+
+        return back()->with('success', 'تم تعيين الرحلة كمكتملة بنجاح.');
+    }
 }

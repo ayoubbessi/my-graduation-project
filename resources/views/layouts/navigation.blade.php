@@ -45,6 +45,10 @@
         <x-nav-link :href="route('trips.my')" :active="request()->routeIs('trips.my')">
             {{ __('رحلاتي وحجوزاتي') }}
         </x-nav-link>
+
+        <x-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
+            {{ __('ملفي الشخصي ⚙️') }}
+        </x-nav-link>
     @endif
 </div>
 
@@ -52,12 +56,48 @@
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 <!-- شارة نوع الحساب -->
-                <div class="flex items-center mr-4">
+                <div class="flex items-center mr-4 ml-4">
                     <span class="px-2 py-1 text-xs font-bold rounded-full
                         {{ Auth::user()->role === 'admin' ? 'bg-red-100 text-red-800' :
                            (Auth::user()->role === 'driver' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800') }}">
                         {{ Auth::user()->role === 'admin' ? 'مشرف' : (Auth::user()->role === 'driver' ? 'سائق' : 'مسافر') }}
                     </span>
+                </div>
+
+                <!-- أيقونة الإشعارات -->
+                <div class="flex items-center relative mr-2 ml-4" x-data="{ notifyOpen: false }">
+                    <button @click="notifyOpen = !notifyOpen" class="text-gray-500 hover:text-gray-700 relative p-2 focus:outline-none">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                        </svg>
+                        @if(Auth::user()->unreadNotifications->count() > 0)
+                            <span class="absolute top-1 right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-600 rounded-full">
+                                {{ Auth::user()->unreadNotifications->count() }}
+                            </span>
+                        @endif
+                    </button>
+
+                    <div x-show="notifyOpen" @click.away="notifyOpen = false" class="absolute right-0 mt-2 top-10 w-80 bg-white rounded-md shadow-lg overflow-hidden z-20 border" style="display: none;">
+                        <div class="py-2">
+                            <div class="px-4 py-2 font-bold text-gray-800 border-b">الإشعارات</div>
+                            <div class="max-h-64 overflow-y-auto">
+                                @forelse(Auth::user()->notifications()->take(5)->get() as $notification)
+                                    <a href="{{ $notification->data['url'] ?? '#' }}" class="block px-4 py-3 border-b hover:bg-gray-50 {{ $notification->read_at ? 'opacity-75' : 'bg-blue-50' }}">
+                                        <p class="text-sm text-gray-800">{{ $notification->data['message'] }}</p>
+                                        <span class="text-xs text-gray-500">{{ $notification->created_at->diffForHumans() }}</span>
+                                    </a>
+                                @empty
+                                    <p class="text-sm text-center text-gray-500 py-4">لا توجد إشعارات حالياً</p>
+                                @endforelse
+                            </div>
+                            <div class="border-t p-2 text-center">
+                                <form action="{{ route('notifications.read') }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="text-xs text-blue-600 hover:underline">تحديد الكل كمقروء</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <x-dropdown align="right" width="48">
@@ -126,6 +166,10 @@
             @if(Auth::user()->role !== 'admin')
                 <x-responsive-nav-link :href="route('trips.my')" :active="request()->routeIs('trips.my')">
                     {{ __('رحلاتي وحجوزاتي') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
+                    {{ __('ملفي الشخصي ⚙️') }}
                 </x-responsive-nav-link>
             @endif
         </div>

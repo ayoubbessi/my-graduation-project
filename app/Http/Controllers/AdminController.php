@@ -45,14 +45,30 @@ class AdminController extends Controller
     public function destroyUser(User $user)
     {
         if ($user->id === auth()->id()) return back()->with('error', 'لا يمكنك حذف نفسك!');
+        
+        // 1. حذف جميع حجوزات هذا المستخدم (كمسافر) لتجنب الأخطاء
+        Booking::where('user_id', $user->id)->delete();
+
+        // 2. جلب جميع رحلات هذا المستخدم (كسائق) وحذف حجوزات الركاب المرتبطة بها ثم حذف الرحلة
+        $userTrips = Trip::where('user_id', $user->id)->get();
+        foreach ($userTrips as $trip) {
+            $trip->bookings()->delete();
+            $trip->delete();
+        }
+
+        // 3. أخيراً يتم حذف المستخدم بشكل آمن
         $user->delete();
-        return back()->with('success', 'تم حذف المستخدم.');
+        
+        return back()->with('success', 'تم حذف المستخدم وجميع بياناته بنجاح.');
     }
 
     // دالة حذف الرحلة
     public function destroyTrip(Trip $trip)
     {
+        // حذف الحجوزات المرتبطة بهذه الرحلة أولاً لتفادي أخطاء قواعد البيانات
+        $trip->bookings()->delete();
         $trip->delete();
-        return back()->with('success', 'تم حذف الرحلة.');
+        
+        return back()->with('success', 'تم حذف الرحلة مع الحجوزات المرتبطة بها.');
     }
 }

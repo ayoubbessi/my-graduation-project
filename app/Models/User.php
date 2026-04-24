@@ -34,6 +34,21 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    public function driverTrips()
+    {
+        return $this->hasMany(Trip::class);
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class, 'driver_id');
+    }
+
+    public function averageRating()
+    {
+        return $this->reviews()->avg('rating') ?: 0;
+    }
+
     /**
      * The attributes that should be cast.
      *

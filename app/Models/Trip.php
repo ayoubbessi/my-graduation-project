@@ -22,6 +22,7 @@ class Trip extends Model
 
     protected $casts = [
         'departure_time' => 'datetime',
+        'status' => \App\Enums\TripStatus::class,
     ];
 
     public function driver()

@@ -22,10 +22,23 @@
             @endif
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
+                @php
+                    $cities = ['أدرار', 'الشلف', 'الأغواط', 'أم البواقي', 'باتنة', 'بجاية', 'بسكرة', 'بشار', 'البليدة', 'البويرة', 'تمنراست', 'تبسة', 'تلمسان', 'تيارت', 'تيزي وزو', 'الجزائر', 'الجلفة', 'جيجل', 'سطيف', 'سعيدة', 'سكيكدة', 'سيدي بلعباس', 'عنابة', 'قالمة', 'قسنطينة', 'المدية', 'مستغانم', 'المسيلة', 'معسكر', 'ورقلة', 'وهران', 'البيض', 'إليزي', 'برج بوعريريج', 'بومرداس', 'الطارف', 'تندوف', 'تسمسيلت', 'الوادي', 'خنشلة', 'سوق أهراس', 'تيبازة', 'ميلة', 'عين الدفلى', 'النعامة', 'عين تموشنت', 'غرداية', 'غليزان'];
+                @endphp
                 <form action="{{ route('trips.index') }}" method="GET" class="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <input type="text" name="origin" placeholder="من أين؟" value="{{ request('origin') }}" class="border-gray-300 rounded-md shadow-sm">
-                    <input type="text" name="destination" placeholder="إلى أين؟" value="{{ request('destination') }}" class="border-gray-300 rounded-md shadow-sm">
-                    <button type="submit" class="bg-gray-800 text-white rounded-md px-4 py-2">بحث</button>
+                    <select name="origin" class="border-gray-300 rounded-md shadow-sm">
+                        <option value="">من أين؟ (الكل)</option>
+                        @foreach($cities as $city)
+                            <option value="{{ $city }}" {{ request('origin') == $city ? 'selected' : '' }}>{{ $city }}</option>
+                        @endforeach
+                    </select>
+                    <select name="destination" class="border-gray-300 rounded-md shadow-sm">
+                        <option value="">إلى أين؟ (الكل)</option>
+                        @foreach($cities as $city)
+                            <option value="{{ $city }}" {{ request('destination') == $city ? 'selected' : '' }}>{{ $city }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="bg-gray-800 text-white rounded-md px-4 py-2 font-bold hover:bg-gray-700 transition">بحث في الرحلات</button>
                 </form>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

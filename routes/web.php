@@ -24,6 +24,11 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/notifications/read', function() {
+        auth()->user()->unreadNotifications->markAsRead();
+        return back();
+    })->name('notifications.read');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -38,6 +43,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/trips/{trip}', [TripController::class, 'destroy'])->name('trips.destroy');
     Route::post('/trips/{trip}/book', [TripController::class, 'book'])->name('trips.book');
     Route::get('/my-trips', [TripController::class, 'myTrips'])->name('trips.my');
+    Route::post('/trips/{trip}/complete', [TripController::class, 'complete'])->name('trips.complete');
+    Route::post('/trips/{trip}/review', [App\Http\Controllers\ReviewController::class, 'store'])->name('trips.review');
     Route::post('/bookings/{booking}/confirm', [TripController::class, 'confirmBooking'])->name('bookings.confirm');
 Route::post('/bookings/{booking}/cancel', [TripController::class, 'cancelBooking'])->name('bookings.cancel');
 
