@@ -16,14 +16,14 @@ class TripController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Trip::where('status', 'available')
+        $query = Trip::where('status', \App\Enums\TripStatus::AVAILABLE->value)
             ->where('departure_time', '>', now());
 
-        if ($request->has('origin')) {
+        if ($request->filled('origin')) {
             $query->where('origin', 'like', '%' . $request->origin . '%');
         }
 
-        if ($request->has('destination')) {
+        if ($request->filled('destination')) {
             $query->where('destination', 'like', '%' . $request->destination . '%');
         }
 

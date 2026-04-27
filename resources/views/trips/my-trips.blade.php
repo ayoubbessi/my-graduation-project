@@ -127,18 +127,14 @@
                                             </span>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                            @if($booking->status->value === 'pending' || $booking->status->value === 'confirmed')
-                                                <form action="{{ route('bookings.cancel', $booking) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من إلغاء الحجز؟');">
-                                                    @csrf
-                                                    <button type="submit" class="text-red-600 hover:text-red-900 font-bold bg-red-100 px-3 py-1 rounded">إلغاء الحجز</button>
-                                                </form>
-                                            @elseif($booking->trip->status->value === 'completed' && $booking->status->value === 'confirmed')
+                                            @if($booking->trip->status->value === 'completed' && $booking->status->value === 'confirmed')
                                                 @if(!\App\Models\Review::where('passenger_id', Auth::id())->where('trip_id', $booking->trip_id)->exists())
                                                     <div x-data="{ openReview: false }">
                                                         <button @click="openReview = true" class="text-yellow-600 hover:text-yellow-900 font-bold bg-yellow-100 px-3 py-1 rounded">قَيِّم السائق ⭐️</button>
                                                         
                                                         <div x-show="openReview" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" style="display: none;">
                                                             <div @click.away="openReview = false" class="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4 whitespace-normal">
+
                                                                 <h3 class="text-lg font-bold mb-4">تقييم رحلتك مع {{ $booking->trip->driver->name }}</h3>
                                                                 <form action="{{ route('trips.review', $booking->trip) }}" method="POST">
                                                                     @csrf
@@ -158,17 +154,20 @@
                                                                     </div>
                                                                     <div class="flex justify-end gap-2">
                                                                         <button type="button" @click="openReview = false" class="px-4 py-2 bg-gray-200 text-gray-800 rounded font-bold transition">إلغاء</button>
-                                                                        <button type="submit" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded font-bold transition">حفظ التقييم</button>
+                                                                        <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold transition">إرسال التقييم</button>
                                                                     </div>
                                                                 </form>
                                                             </div>
                                                         </div>
                                                     </div>
                                                 @else
-                                                    <span class="text-green-600 font-bold bg-green-100 px-3 py-1 rounded">تم التقييم ✔️</span>
+                                                    <span class="text-green-600 font-bold bg-green-50 px-3 py-1 rounded">تم التقييم ✔️</span>
                                                 @endif
-                                            @else
-                                                <span class="text-gray-400">-</span>
+                                            @elseif($booking->status->value === 'pending' || $booking->status->value === 'confirmed')
+                                                <form action="{{ route('bookings.cancel', $booking) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من إلغاء الحجز؟');">
+                                                    @csrf
+                                                    <button type="submit" class="text-red-600 hover:text-red-900 font-bold bg-red-100 px-3 py-1 rounded">إلغاء الحجز</button>
+                                                </form>
                                             @endif
                                         </td>
                                     </tr>

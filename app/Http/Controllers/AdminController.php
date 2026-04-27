@@ -17,7 +17,22 @@ class AdminController extends Controller
             'trips_count' => Trip::count(),
             'bookings_count' => Booking::count(),
         ];
-        return view('admin.dashboard', compact('stats'));
+
+        // إحصائيات حالات الرحلات
+        $tripStatuses = Trip::selectRaw('status, count(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+
+        // أكثر 5 مدن انطلاق نشاطاً
+        $topOrigins = Trip::selectRaw('origin, count(*) as count')
+            ->groupBy('origin')
+            ->orderBy('count', 'desc')
+            ->limit(5)
+            ->pluck('count', 'origin')
+            ->toArray();
+
+        return view('admin.dashboard', compact('stats', 'tripStatuses', 'topOrigins'));
     }
 
     // صفحة إدارة المستخدمين

@@ -38,6 +38,104 @@
                 </a>
 
             </div>
+
+            <!-- صف الرسوم البيانية -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
+                <!-- رسم المدن الأكثر نشاطاً -->
+                <div class="bg-white overflow-hidden shadow-lg rounded-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">المدن الأكثر نشاطاً (انطلاق)</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="originsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- رسم حالات الرحلات -->
+                <div class="bg-white overflow-hidden shadow-lg rounded-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">توزيع حالات الرحلات</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // بيانات المدن الأكثر نشاطاً
+            const originsData = @json($topOrigins);
+            const originsLabels = Object.keys(originsData);
+            const originsCounts = Object.values(originsData);
+
+            new Chart(document.getElementById('originsChart'), {
+                type: 'bar',
+                data: {
+                    labels: originsLabels,
+                    datasets: [{
+                        label: 'عدد الرحلات',
+                        data: originsCounts,
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // بيانات حالات الرحلات
+            const statusDataRaw = @json($tripStatuses);
+            
+            // تحويل الحالات إلى نصوص مقروءة مع ألوان
+            const statusMap = {
+                'available': { label: 'متاحة', color: '#10B981' },
+                'completed': { label: 'مكتملة', color: '#3B82F6' },
+                'full': { label: 'ممتلئة', color: '#F59E0B' },
+                'cancelled': { label: 'ملغاة', color: '#EF4444' }
+            };
+
+            const statusLabels = [];
+            const statusCounts = [];
+            const statusColors = [];
+
+            for (const [key, value] of Object.entries(statusDataRaw)) {
+                if(statusMap[key]) {
+                    statusLabels.push(statusMap[key].label);
+                    statusColors.push(statusMap[key].color);
+                } else {
+                    statusLabels.push(key);
+                    statusColors.push('#9CA3AF');
+                }
+                statusCounts.push(value);
+            }
+
+            new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{
+                        data: statusCounts,
+                        backgroundColor: statusColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        });
+    </script>
 </x-app-layout>

@@ -12,10 +12,15 @@
 
                 <!-- Navigation Links -->
 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-    <!-- إظهار Dashboard فقط للمسافر والسائق، وإخفاؤه عن المشرف -->
+    <!-- رابط الصفحة الرئيسية (الموقع الخارجي) -->
+    <x-nav-link href="/">
+        {{ __('الصفحة الرئيسية 🏠') }}
+    </x-nav-link>
+
+    <!-- إظهار حسابي بدلاً من Dashboard -->
     @if(Auth::user()->role !== 'admin')
         <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-            {{ __('Dashboard') }}
+            {{ __('حسابي') }}
         </x-nav-link>
     @endif
 
@@ -147,9 +152,15 @@
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
+            <x-responsive-nav-link href="/">
+                {{ __('الصفحة الرئيسية 🏠') }}
             </x-responsive-nav-link>
+
+            @if(Auth::user()->role !== 'admin')
+                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
+                    {{ __('حسابي') }}
+                </x-responsive-nav-link>
+            @endif
 
             @if(Auth::user()->role === 'driver')
                 <x-responsive-nav-link :href="route('trips.create')" :active="request()->routeIs('trips.create')">
