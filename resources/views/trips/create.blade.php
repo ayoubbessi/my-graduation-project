@@ -49,6 +49,17 @@
                         <label for="description" class="block text-sm font-medium text-gray-700">وصف إضافي</label>
                         <textarea name="description" id="description" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm"></textarea>
                     </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <div class="flex items-center">
+                            <input type="hidden" name="allows_packages" value="0">
+                            <input type="checkbox" name="allows_packages" id="allows_packages" value="1" class="h-5 w-5 text-blue-600 border-gray-300 rounded" {{ old('allows_packages') ? 'checked' : '' }}>
+                            <label for="allows_packages" class="mr-3 block text-md font-bold text-gray-900">أقبل نقل البضائع والطرود</label>
+                        </div>
+                        <div id="package_price_container" class="{{ old('allows_packages') ? '' : 'hidden' }}">
+                            <label for="package_price" class="block text-sm font-medium text-gray-700">سعر نقل الطرد (اختياري)</label>
+                            <input type="number" step="0.01" name="package_price" id="package_price" value="{{ old('package_price') }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        </div>
+                    </div>
                     <div class="flex justify-end">
                         <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded">نشر الرحلة</button>
                     </div>
@@ -56,4 +67,18 @@
             </div>
         </div>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const allowsPackagesCheckbox = document.getElementById('allows_packages');
+            const packagePriceContainer = document.getElementById('package_price_container');
+
+            allowsPackagesCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    packagePriceContainer.classList.remove('hidden');
+                } else {
+                    packagePriceContainer.classList.add('hidden');
+                }
+            });
+        });
+    </script>
 </x-app-layout>

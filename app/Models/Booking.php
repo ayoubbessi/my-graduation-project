@@ -14,6 +14,8 @@ class Booking extends Model
         'trip_id',
         'seats_booked',
         'status',
+        'is_package',
+        'package_description',
     ];
 
     protected $casts = [

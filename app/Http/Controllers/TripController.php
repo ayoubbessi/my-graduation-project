@@ -94,13 +94,17 @@ class TripController extends Controller
 
         $request->validate([
             'seats_booked' => 'required|integer|min:1|max:' . $trip->available_seats,
+            'is_package' => 'nullable|boolean',
+            'package_description' => 'required_if:is_package,1|nullable|string|max:1000',
+        ], [
+            'package_description.required_if' => 'يرجى كتابة وصف للطرد الذي تود إرساله.',
         ]);
 
         if ($trip->available_seats < $request->seats_booked) {
-            return back()->with('error', 'عذراً، المقاعد المتاحة لا تكفي!');
+            return back()->with('error', 'عذراً، المساحة/المقاعد المتاحة لا تكفي!');
         }
 
-        // التحقق من أن المستخدم لم يقم بحجز هذه الرحلة مسبقاً
+        // التحقق من أن المستخدم لم يقم بحجز هذه الرحلة مسبقاً (إلا إذا كان يسمح بحجوزات متعددة، لكننا سنتركه كما هو)
         $existingBooking = Booking::where('user_id', Auth::id())
             ->where('trip_id', $trip->id)
             ->whereIn('status', ['pending', 'confirmed'])
@@ -116,13 +120,16 @@ class TripController extends Controller
                 'trip_id' => $trip->id,
                 'seats_booked' => $request->seats_booked,
                 'status' => 'pending',
+                'is_package' => $request->boolean('is_package'),
+                'package_description' => $request->boolean('is_package') ? $request->package_description : null,
             ]);
 
             // إرسال إشعار للسائق
             $trip->driver->notify(new BookingRequested($booking));
         });
 
-        return back()->with('success', 'تم طلب الحجز بنجاح! بانتظار تأكيد السائق.');
+        $msg = $request->boolean('is_package') ? 'تم طلب إرسال الطرد بنجاح! بانتظار تأكيد السائق.' : 'تم طلب الحجز بنجاح! بانتظار تأكيد السائق.';
+        return back()->with('success', $msg);
     }
     public function myTrips()
 {

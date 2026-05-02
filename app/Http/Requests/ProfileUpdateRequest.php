@@ -22,6 +22,7 @@ class ProfileUpdateRequest extends FormRequest
             'car_model' => ['nullable', 'string', 'max:255'],
             'car_color' => ['nullable', 'string', 'max:50'],
             'license_plate' => ['nullable', 'string', 'max:50'],
+            'phone_number' => ['nullable', 'string', 'max:20'],
         ];
     }
 }

@@ -49,10 +49,15 @@
                                 <span class="text-sm text-gray-500">{{ $trip->departure_time->format('Y-m-d H:i') }}</span>
                             </div>
                             <p class="text-gray-600 text-sm mb-4">السائق: {{ $trip->driver->name }}</p>
-                            <div class="flex justify-between items-center">
+                            <div class="flex justify-between items-center mb-2">
                                 <span class="text-lg font-bold text-green-600">{{ $trip->price ? $trip->price . 'د.ج' : 'مجاناً' }}</span>
                                 <span class="text-sm text-gray-500">المقاعد: {{ $trip->available_seats }}</span>
                             </div>
+                            @if($trip->allows_packages)
+                                <div class="mb-2 text-sm text-blue-600 font-bold bg-blue-50 p-1 rounded inline-block">
+                                    📦 يقبل توصيل الطرود
+                                </div>
+                            @endif
                             <a href="{{ route('trips.show', $trip) }}" class="block text-center mt-4 bg-gray-100 hover:bg-gray-200 py-2 rounded font-bold transition">التفاصيل</a>
                             
                             @if(Auth::id() !== $trip->user_id)

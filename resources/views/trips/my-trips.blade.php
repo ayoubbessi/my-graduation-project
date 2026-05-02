@@ -56,7 +56,13 @@
                                 @forelse($trip->bookings as $booking)
                                     <div class="flex justify-between items-center bg-white p-4 rounded-lg border shadow-sm hover:border-blue-200 transition">
                                         <div class="flex flex-col">
-                                            <span class="font-bold text-gray-800">{{ $booking->user->name }}</span>
+                                            <span class="font-bold text-gray-800">
+                                                {{ $booking->user->name }}
+                                                @if($booking->is_package)
+                                                    <span class="text-blue-600 ml-1 text-sm">📦 (طرد: {{ \Illuminate\Support\Str::limit($booking->package_description, 30) }})</span>
+                                                @endif
+                                                <span class="text-xs text-gray-500 ml-1">({{ $booking->seats_booked }} {{ $booking->is_package ? 'مساحة' : 'مقاعد' }})</span>
+                                            </span>
                                             <span class="text-xs mt-1">
                                                 الحالة:
                                                 @if($booking->status->value === 'pending') <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full font-bold">قيد الانتظار</span>
@@ -116,7 +122,12 @@
                             <tbody class="bg-white divide-y divide-gray-200">
                                 @forelse($bookedTrips as $booking)
                                     <tr class="hover:bg-gray-50 transition">
-                                        <td class="px-6 py-4 whitespace-nowrap font-bold text-blue-600">{{ $booking->trip->origin }} ➔ {{ $booking->trip->destination }}</td>
+                                        <td class="px-6 py-4 font-bold text-blue-600">
+                                            {{ $booking->trip->origin }} ➔ {{ $booking->trip->destination }}
+                                            @if($booking->is_package)
+                                                <br><span class="text-xs text-gray-600 font-normal">📦 طرد: {{ \Illuminate\Support\Str::limit($booking->package_description, 50) }}</span>
+                                            @endif
+                                        </td>
                                         <td class="px-6 py-4 whitespace-nowrap font-medium">{{ $booking->trip->driver->name }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{{ $booking->trip->departure_time->format('Y-m-d H:i') }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap">

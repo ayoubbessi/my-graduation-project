@@ -31,6 +31,8 @@ class UpdateTripRequest extends FormRequest
             'available_seats' => 'required|integer|min:1',
             'price' => 'nullable|numeric|min:0',
             'description' => 'nullable|string',
+            'allows_packages' => 'boolean',
+            'package_price' => 'nullable|numeric|min:0',
         ];
     }
 }

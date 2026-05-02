@@ -18,6 +18,8 @@ class Trip extends Model
         'price',
         'description',
         'status',
+        'allows_packages',
+        'package_price',
     ];
 
     protected $casts = [

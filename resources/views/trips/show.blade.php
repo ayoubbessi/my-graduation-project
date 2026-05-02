@@ -26,6 +26,12 @@
                             <p><strong>وقت الانطلاق:</strong> {{ $trip->departure_time->format('Y-m-d H:i') }}</p>
                             <p><strong>المقاعد المتاحة:</strong> {{ $trip->available_seats }}</p>
                             <p><strong>السعر:</strong> {{ $trip->price ? $trip->price . 'د.ج' : 'مجاناً' }}</p>
+                            @if($trip->allows_packages)
+                                <p class="text-blue-600 font-bold">📦 هذه الرحلة تقبل إرسال البضائع والطرود</p>
+                                @if($trip->package_price)
+                                    <p><strong>سعر نقل الطرد (تقريبي):</strong> {{ $trip->package_price }} د.ج</p>
+                                @endif
+                            @endif
                             @if($trip->description)
                                 <p><strong>الوصف:</strong> {{ $trip->description }}</p>
                             @endif
@@ -41,16 +47,71 @@
                                     لقد قمت بحجز هذه الرحلة مسبقاً
                                 </div>
                             @else
-                                <form action="{{ route('trips.book', $trip) }}" method="POST" class="mt-8 space-y-4 bg-gray-50 p-4 rounded-lg border">
+                                <form action="{{ route('trips.book', $trip) }}" method="POST" class="mt-8 space-y-4 bg-gray-50 p-4 rounded-lg border" id="booking_form">
                                     @csrf
-                                    <div>
-                                        <label for="seats_booked" class="block text-sm font-bold text-gray-700">عدد المقاعد المطلوبة:</label>
-                                        <input type="number" name="seats_booked" id="seats_booked" min="1" max="{{ $trip->available_seats }}" value="1" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-green-500 focus:ring-green-500">
+                                    
+                                    @if($trip->allows_packages)
+                                    <div class="flex items-center space-x-6 space-x-reverse mb-4">
+                                        <label class="inline-flex items-center">
+                                            <input type="radio" name="is_package" value="0" class="form-radio text-green-600 h-5 w-5" checked onchange="togglePackageFields(false)">
+                                            <span class="mr-2 font-bold text-gray-700">حجز مقعد راكب</span>
+                                        </label>
+                                        <label class="inline-flex items-center">
+                                            <input type="radio" name="is_package" value="1" class="form-radio text-blue-600 h-5 w-5" onchange="togglePackageFields(true)">
+                                            <span class="mr-2 font-bold text-gray-700">إرسال طرد / بضاعة</span>
+                                        </label>
                                     </div>
-                                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition">
+                                    @else
+                                        <input type="hidden" name="is_package" value="0">
+                                    @endif
+
+                                    <div id="seats_container">
+                                        <label for="seats_booked" class="block text-sm font-bold text-gray-700">
+                                            <span id="seats_label">عدد المقاعد المطلوبة:</span>
+                                        </label>
+                                        <input type="number" name="seats_booked" id="seats_booked" min="1" max="{{ $trip->available_seats }}" value="1" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-green-500 focus:ring-green-500">
+                                        <p class="text-xs text-gray-500 mt-1" id="seats_help_text" style="display: none;">الطرود تستهلك من مساحة المقاعد، حدد المساحة التقديرية (كم مقعد يعادل طردك).</p>
+                                    </div>
+
+                                    <div id="package_details_container" style="display: none;" class="mt-4">
+                                        <label for="package_description" class="block text-sm font-bold text-gray-700">وصف الطرد / البضاعة:</label>
+                                        <textarea name="package_description" id="package_description" rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="اذكر وزن الطرد تقريباً، الحجم، ومحتوياته..."></textarea>
+                                    </div>
+
+                                    <button type="submit" id="submit_button" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition">
                                         طلب حجز مقعد
                                     </button>
                                 </form>
+
+                                @if($trip->allows_packages)
+                                <script>
+                                    function togglePackageFields(isPackage) {
+                                        const packageContainer = document.getElementById('package_details_container');
+                                        const seatsLabel = document.getElementById('seats_label');
+                                        const seatsHelpText = document.getElementById('seats_help_text');
+                                        const submitButton = document.getElementById('submit_button');
+                                        const packageDescription = document.getElementById('package_description');
+
+                                        if (isPackage) {
+                                            packageContainer.style.display = 'block';
+                                            seatsLabel.textContent = 'المساحة المطلوبة للطرد (بما يعادل عدد المقاعد):';
+                                            seatsHelpText.style.display = 'block';
+                                            submitButton.textContent = 'طلب إرسال طرد';
+                                            submitButton.classList.replace('bg-green-600', 'bg-blue-600');
+                                            submitButton.classList.replace('hover:bg-green-700', 'hover:bg-blue-700');
+                                            packageDescription.required = true;
+                                        } else {
+                                            packageContainer.style.display = 'none';
+                                            seatsLabel.textContent = 'عدد المقاعد المطلوبة:';
+                                            seatsHelpText.style.display = 'none';
+                                            submitButton.textContent = 'طلب حجز مقعد';
+                                            submitButton.classList.replace('bg-blue-600', 'bg-green-600');
+                                            submitButton.classList.replace('hover:bg-blue-700', 'hover:bg-green-700');
+                                            packageDescription.required = false;
+                                        }
+                                    }
+                                </script>
+                                @endif
                             @endif
                         @endif
                     </div>
@@ -76,9 +137,14 @@
                                 </div>
                             </div>
                             
-                            @if($trip->driver->car_model || $trip->driver->license_plate)
+                            @if($trip->driver->car_model || $trip->driver->license_plate || $trip->driver->phone_number)
                                 <div class="bg-white p-3 rounded border text-sm text-gray-700">
-                                    <p class="mb-1"><span class="font-bold">🚗 السيارة:</span> {{ $trip->driver->car_model ?? 'غير محدد' }} ({{ $trip->driver->car_color ?? 'لون غير محدد' }})</p>
+                                    @if($trip->driver->phone_number)
+                                        <p class="mb-1"><span class="font-bold">📞 رقم الهاتف:</span> <a href="tel:{{ $trip->driver->phone_number }}" class="text-blue-600 font-bold" dir="ltr">{{ $trip->driver->phone_number }}</a></p>
+                                    @endif
+                                    @if($trip->driver->car_model)
+                                        <p class="mb-1"><span class="font-bold">🚗 السيارة:</span> {{ $trip->driver->car_model }} ({{ $trip->driver->car_color ?? 'لون غير محدد' }})</p>
+                                    @endif
                                     @if($trip->driver->license_plate)
                                         <p><span class="font-bold">🔢 رقم اللوحة:</span> <span class="bg-yellow-100 px-2 py-0.5 rounded font-mono border border-yellow-300" dir="ltr">{{ $trip->driver->license_plate }}</span></p>
                                     @endif
@@ -86,24 +152,20 @@
                             @endif
                         </div>
 
-                        <!-- Google Maps Iframe -->
-                        <div class="bg-gray-100 rounded-lg overflow-hidden border shadow-sm mb-6 h-64">
-                            <iframe 
-                                width="100%" 
-                                height="100%" 
-                                frameborder="0" 
-                                style="border:0"
-                                src="https://maps.google.com/maps?saddr={{ urlencode($trip->origin . ', Algeria') }}&daddr={{ urlencode($trip->destination . ', Algeria') }}&output=embed" 
-                                allowfullscreen>
-                            </iframe>
-                        </div>
+
 
                         <h4 class="text-lg font-semibold mb-4">الركاب المحجوزون</h4>
                         <ul class="divide-y divide-gray-200">
                             @forelse($trip->bookings as $booking)
-                                <li class="py-3 flex justify-between items-center">
-                                    <span>{{ $booking->user->name }} <span class="text-xs text-gray-500">({{ $booking->seats_booked }} مقاعد)</span></span>
-                                    <span class="px-2 py-1 text-xs rounded-full {{ $booking->status->value === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
+                                    <li class="py-3 flex justify-between items-center">
+                                        <span>
+                                            {{ $booking->user->name }} 
+                                            @if($booking->is_package)
+                                                <span class="text-blue-600 font-bold ml-1">📦 (طرد)</span>
+                                            @endif
+                                            <span class="text-xs text-gray-500">({{ $booking->seats_booked }} {{ $booking->is_package ? 'مساحة' : 'مقاعد' }})</span>
+                                        </span>
+                                        <span class="px-2 py-1 text-xs rounded-full {{ $booking->status->value === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' }}">
                                         {{ $booking->status->value === 'confirmed' ? 'مؤكد' : 'قيد الانتظار' }}
                                     </span>
                                 </li>
